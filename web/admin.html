@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IQRAVERSE Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=Inter:wght@400;500;600;700&display=swap');
+:root{--ink:#11162b;--ink-2:#181f42;--surface:#1e2652;--surface-2:#252d5e;--gold:#d7ad55;--gold-2:#f0ca7e;--text:#eae5d6;--muted:#93a0c9;--text-dark:#221d12;--good:#5aa07f;--bad:#c06a5f;}
+*{box-sizing:border-box;} body{margin:0;background:var(--ink);color:var(--text);font-family:'Inter',sans-serif;line-height:1.55;}
+h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;}
+.wrap{max-width:1000px;margin:0 auto;padding:24px;}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid rgba(147,160,201,.15);}
+.brand{font-family:'Fraunces',serif;font-size:19px;} .brand span{color:var(--gold-2);font-style:italic;}
+.pill{font-size:12px;padding:6px 12px;border-radius:999px;background:var(--surface-2);color:var(--muted);}
+.card{background:var(--surface);border:1px solid rgba(147,160,201,.15);border-radius:14px;padding:20px;margin-bottom:20px;}
+.field{margin-bottom:12px;} label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+input,select{width:100%;background:var(--ink-2);border:1px solid rgba(147,160,201,.25);color:var(--text);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:14px;}
+button{background:var(--gold);color:var(--text-dark);border:none;border-radius:8px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;}
+button.ghost{background:transparent;border:1px solid rgba(147,160,201,.3);color:var(--text);font-weight:500;}
+button.danger{background:var(--bad);color:#fff;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.hidden{display:none !important;}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.tabs button{background:var(--surface-2);color:var(--text);font-weight:500;}
+.tabs button.active{background:var(--gold);color:var(--text-dark);}
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(147,160,201,.15);}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.stat-box{background:var(--ink-2);border-radius:10px;padding:14px;text-align:center;}
+.stat-box .num{font-family:'Fraunces',serif;font-size:24px;color:var(--gold-2);}
+.stat-box .lbl{font-size:11.5px;color:var(--muted);margin-top:4px;}
+.note{font-size:12px;color:var(--muted);margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand">IQRAVERSE <span>Admin</span></div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <a href="/" style="font-size:12.5px;color:var(--muted);text-decoration:none;">← Back to main app</a>
+    <div class="pill" id="acctPill">Not signed in</div>
+    <button class="ghost hidden" id="btnSignOut" style="padding:6px 14px;font-size:12.5px;">Sign out</button>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="card" id="bootstrapCard">
+    <h3>First-time setup</h3>
+    <p class="note">Only works once, before any admin account exists. Requires the ADMIN_BOOTSTRAP_SECRET from your backend's .env file.</p>
+    <div class="row">
+      <div class="field"><label>Your name</label><input id="bsName"></div>
+      <div class="field"><label>Admin email</label><input id="bsEmail"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Password</label><input id="bsPass" type="password"></div>
+      <div class="field"><label>Bootstrap secret (from .env)</label><input id="bsSecret" type="password"></div>
+    </div>
+    <button id="btnBootstrap">Create admin account</button>
+    <div id="bootstrapStatus" class="note"></div>
+    <p class="note">Already have an admin account? <a href="#" id="showLogin" style="color:var(--gold-2);">Log in instead →</a></p>
+  </div>
+
+  <div class="card hidden" id="loginCard">
+    <h3>Admin login</h3>
+    <div class="row">
+      <div class="field"><label>Email</label><input id="liEmail"></div>
+      <div class="field"><label>Password</label><input id="liPass" type="password"></div>
+    </div>
+    <button id="btnLogin">Log in</button>
+    <div id="loginStatus" class="note"></div>
+  </div>
+
+  <div class="hidden" id="dashArea">
+    <div class="tabs">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="users">Users</button>
+      <button data-tab="books">Library</button>
+      <button data-tab="plans">Plans</button>
+      <button data-tab="quizzes">Quiz activity</button>
+    </div>
+
+    <div id="tab-overview">
+      <div class="card"><div class="stat-grid" id="statGrid"></div></div>
+    </div>
+
+    <div id="tab-users" class="hidden">
+      <div class="card">
+        <h3>Registered parents / accounts</h3>
+        <table id="usersTable"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Verified</th><th>Plan</th><th>Profiles</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h3>Promote a user to admin</h3>
+        <div class="row"><div class="field"><label>Email</label><input id="promoteEmail"></div><div style="align-self:end;"><button id="btnPromote">Promote</button></div></div>
+      </div>
+    </div>
+
+    <div id="tab-books" class="hidden">
+      <div class="card">
+        <h3>Uploaded content</h3>
+        <table id="booksTable"><thead><tr><th>Title</th><th>Kind</th><th>Language</th><th>Level</th><th>Subject</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+
+    <div id="tab-plans" class="hidden">
+      <div class="card" id="plansCard"></div>
+    </div>
+
+    <div id="tab-quizzes" class="hidden">
+      <div class="card">
+        <h3>Recent quiz attempts (all learners)</h3>
+        <table id="quizTable"><thead><tr><th>Topic</th><th>Level</th><th>Score</th><th>When</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+let TOKEN = localStorage.getItem('iqra_admin_token') || null;
+
+async function api(path, opts={}){
+  const headers = opts.headers || {};
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  const resp = await fetch(API + path, {...opts, headers});
+  const data = await resp.json().catch(()=>({}));
+  if (!resp.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+function val(id){ return document.getElementById(id).value.trim(); }
+function setText(id,t){ document.getElementById(id).textContent = t; }
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+
+document.getElementById('showLogin').addEventListener('click', (e)=>{ e.preventDefault(); hide('bootstrapCard'); show('loginCard'); });
+
+document.getElementById('btnBootstrap').addEventListener('click', async ()=>{
+  try{
+    await api('/api/admin/bootstrap',{method:'POST',body:JSON.stringify({name:val('bsName'),email:val('bsEmail'),password:val('bsPass'),secret:val('bsSecret')})});
+    setText('bootstrapStatus','Admin created — log in below.');
+    hide('bootstrapCard'); show('loginCard');
+  }catch(e){ setText('bootstrapStatus', e.message); }
+});
+
+document.getElementById('btnLogin').addEventListener('click', async ()=>{
+  try{
+    const data = await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:val('liEmail'),password:val('liPass')})});
+    if (data.user.role !== 'admin'){ setText('loginStatus','This account is not an admin.'); return; }
+    TOKEN = data.token; localStorage.setItem('iqra_admin_token', TOKEN);
+    enterDashboard(data.user);
+  }catch(e){ setText('loginStatus', e.message); }
+});
+
+async function enterDashboard(user){
+  hide('bootstrapCard'); hide('loginCard'); show('dashArea');
+  setText('acctPill', (user ? user.name+' · ' : '') + 'admin');
+  document.getElementById('acctPill').style.background = 'var(--good)';
+  document.getElementById('acctPill').style.color = '#0d1a13';
+  show('btnSignOut');
+  await loadOverview(); await loadUsers(); await loadBooks(); await loadPlans(); await loadQuizzes();
+}
+
+document.getElementById('btnSignOut').addEventListener('click', ()=>{
+  TOKEN = null; localStorage.removeItem('iqra_admin_token');
+  hide('dashArea'); hide('btnSignOut'); show('loginCard'); hide('bootstrapCard');
+  document.getElementById('acctPill').style.background = '';
+  document.getElementById('acctPill').style.color = '';
+  setText('acctPill','Not signed in');
+  document.getElementById('liEmail').value=''; document.getElementById('liPass').value='';
+  setText('loginStatus','');
+});
+
+// try auto-login with stored token
+if (TOKEN){
+  api('/api/admin/stats').then(()=>enterDashboard(null)).catch(()=>{ TOKEN=null; localStorage.removeItem('iqra_admin_token'); });
+}
+
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ['overview','users','books','plans','quizzes'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
+  });
+});
+
+async function loadOverview(){
+  const s = await api('/api/admin/stats');
+  const boxes = [
+    ['Parents', s.totalParents], ['Learner profiles', s.totalProfiles], ['Books uploaded', s.totalBooks],
+    ['Quiz attempts', s.totalQuizAttempts], ['Learning paths', s.totalLearningPaths], ['Active subscriptions', s.activeSubscriptions],
+    ...Object.entries(s.subscriptionsByPlan).map(([k,v])=>[k+' plan', v]),
+  ];
+  document.getElementById('statGrid').innerHTML = boxes.map(([lbl,num])=>`<div class="stat-box"><div class="num">${num}</div><div class="lbl">${lbl}</div></div>`).join('');
+}
+async function loadUsers(){
+  const users = await api('/api/admin/users');
+  document.querySelector('#usersTable tbody').innerHTML = users.map(u=>
+    `<tr><td>${u.name}</td><td>${u.email}</td><td>${u.role}</td><td>${u.parentVerified?'✅':'—'}</td><td>${u.plan||'—'}</td><td>${u.profileCount}</td></tr>`
+  ).join('');
+}
+document.getElementById('btnPromote').addEventListener('click', async ()=>{
+  try{ await api('/api/admin/promote',{method:'POST',body:JSON.stringify({email:val('promoteEmail')})}); loadUsers(); }
+  catch(e){ alert(e.message); }
+});
+async function loadBooks(){
+  const books = await api('/api/admin/books');
+  document.querySelector('#booksTable tbody').innerHTML = books.map(b=>
+    `<tr><td>${b.title}</td><td>${b.kind}</td><td>${b.language}</td><td>${b.level}</td><td>${b.subject}</td><td><button class="danger" data-id="${b.id}">Delete</button></td></tr>`
+  ).join('');
+  document.querySelectorAll('#booksTable button.danger').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(!confirm('Delete this book and its indexed text?')) return;
+      await api('/api/admin/books/'+btn.dataset.id, {method:'DELETE'});
+      loadBooks(); loadOverview();
+    });
+  });
+}
+async function loadPlans(){
+  const plans = await api('/api/admin/plans');
+  document.getElementById('plansCard').innerHTML = '<h3>Pricing plans</h3>' + Object.entries(plans).map(([name,p])=>`
+    <div class="row" style="align-items:end;margin-bottom:10px;">
+      <div class="field"><label>${name} — price ($/mo)</label><input data-plan="${name}" data-field="price" value="${p.price}"></div>
+      <div class="field"><label>${name} — profile limit</label><input data-plan="${name}" data-field="profileLimit" value="${p.profileLimit}"></div>
+    </div>`).join('') + '<button id="btnSavePlans">Save changes</button>';
+  document.getElementById('btnSavePlans').addEventListener('click', async ()=>{
+    const inputs = document.querySelectorAll('#plansCard input');
+    const byPlan = {};
+    inputs.forEach(i=>{ byPlan[i.dataset.plan] = byPlan[i.dataset.plan] || {}; byPlan[i.dataset.plan][i.dataset.field] = i.value; });
+    for (const [name, fields] of Object.entries(byPlan)){
+      await api('/api/admin/plans/'+name, {method:'PUT', body:JSON.stringify(fields)});
+    }
+    alert('Plans updated.');
+  });
+}
+async function loadQuizzes(){
+  const attempts = await api('/api/admin/quiz-attempts');
+  document.querySelector('#quizTable tbody').innerHTML = attempts.map(a=>
+    `<tr><td>${a.topic}</td><td>${a.level}</td><td>${a.score}/${a.total}</td><td>${new Date(a.createdAt).toLocaleString()}</td></tr>`
+  ).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IQRAVERSE AI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap');
+:root{--ink:#11162b;--ink-2:#181f42;--surface:#1e2652;--surface-2:#252d5e;--gold:#d7ad55;--gold-2:#f0ca7e;--text:#eae5d6;--muted:#93a0c9;--text-dark:#221d12;--good:#5aa07f;--bad:#c06a5f;}
+*{box-sizing:border-box;} body{margin:0;background:var(--ink);color:var(--text);font-family:'Inter','Noto Sans Arabic',sans-serif;line-height:1.55;}
+h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;}
+.wrap{max-width:960px;margin:0 auto;padding:24px;}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid rgba(147,160,201,.15);}
+.brand{font-family:'Fraunces',serif;font-size:19px;} .brand span{color:var(--gold-2);font-style:italic;}
+.pill{font-size:12px;padding:6px 12px;border-radius:999px;background:var(--surface-2);color:var(--muted);}
+.pill.on{background:var(--good);color:#0d1a13;font-weight:600;}
+.card{background:var(--surface);border:1px solid rgba(147,160,201,.15);border-radius:14px;padding:20px;margin-bottom:20px;}
+.field{margin-bottom:12px;} label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+input,select,textarea{width:100%;background:var(--ink-2);border:1px solid rgba(147,160,201,.25);color:var(--text);border-radius:8px;padding:9px 11px;font-family:inherit;font-size:14px;}
+button{background:var(--gold);color:var(--text-dark);border:none;border-radius:8px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;}
+button.ghost{background:transparent;border:1px solid rgba(147,160,201,.3);color:var(--text);font-weight:500;}
+button:disabled{opacity:.5;cursor:not-allowed;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.hidden{display:none !important;}
+.msg{padding:10px 13px;border-radius:10px;margin-bottom:8px;font-size:14px;max-width:85%;}
+.msg.user{background:var(--gold);color:var(--text-dark);margin-left:auto;}
+.msg.ai{background:var(--ink-2);border:1px solid rgba(147,160,201,.2);}
+.chatlog{max-height:340px;overflow-y:auto;margin-bottom:12px;}
+.chip{display:inline-block;background:var(--surface-2);border-radius:999px;padding:4px 10px;font-size:12px;margin:3px 4px 0 0;}
+.note{font-size:12px;color:var(--muted);margin-top:8px;}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+.tabs button{background:var(--surface-2);color:var(--text);font-weight:500;}
+.tabs button.active{background:var(--gold);color:var(--text-dark);}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand">IQRAVERSE <span>AI</span></div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <a href="/admin.html" style="font-size:12.5px;color:var(--muted);text-decoration:none;">Admin panel →</a>
+    <div class="pill" id="acctPill">Not signed in</div>
+    <button class="ghost hidden" id="btnSignOut" style="padding:6px 14px;font-size:12.5px;">Sign out</button>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="card" id="demoCard" style="border-color:var(--gold);">
+    <h3>🎁 Try IQRAVERSE free — no signup required</h3>
+    <p class="note">A live taste of the real product, using our sample biology chapter. Ask the AI Teacher a question, generate a quiz, or build a learning path. <span id="demoLimits"></span></p>
+    <div class="chatlog" id="demoChatlog" style="max-height:220px;"></div>
+    <div class="row" style="grid-template-columns:1fr auto;">
+      <input id="demoInput" placeholder="e.g. Explain photosynthesis simply">
+      <button id="demoAsk">Ask</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <button class="ghost" id="demoExamBtn">Generate sample quiz</button>
+      <button class="ghost" id="demoPathBtn">Generate sample learning path</button>
+    </div>
+    <div id="demoExtra" style="margin-top:12px;"></div>
+    <div class="note" id="demoUpsell" style="display:none;margin-top:14px;">
+      <b>Liked what you saw?</b> Create your free account below to unlock unlimited questions, upload your own books, and save your progress.
+    </div>
+  </div>
+
+  <div class="card" id="authCard">
+    <h3>Parent / Guardian Account</h3>
+    <div class="row">
+      <div class="field"><label>Name</label><input id="suName"></div>
+      <div class="field"><label>Email</label><input id="suEmail"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>Password</label><input id="suPass" type="password"></div>
+      <div class="field"><label>Country</label><input id="suCountry"></div>
+    </div>
+    <button id="btnSignup">Create account</button>
+    <button class="ghost" id="btnLogin">Log in instead</button>
+    <div id="authStatus" class="note"></div>
+  </div>
+
+  <div class="card hidden" id="verifyCard">
+    <button class="ghost" id="btnBackToAuth" style="margin-bottom:14px;">← Back</button>
+    <h3>Verify identity (parent, demo)</h3>
+    <p class="note">Simulated — no real document is processed. See README for production KYC vendor integration.</p>
+    <button id="btnVerify">Verify now</button>
+  </div>
+
+  <div class="card hidden" id="planCard">
+    <button class="ghost" id="btnBackToVerify" style="margin-bottom:14px;">← Back</button>
+    <h3>Choose a plan</h3>
+    <div class="row">
+      <div class="field"><label>Plan</label>
+        <select id="planSelect"><option value="Student">Student — $4.99/mo</option><option value="Family" selected>Family — $11.99/mo</option><option value="School">School — $49/mo</option></select>
+      </div>
+      <div class="field"><label>Card number (demo)</label><input id="cardNum" placeholder="4242 4242 4242 4242"></div>
+    </div>
+    <button id="btnSubscribe">Subscribe</button>
+  </div>
+
+  <div class="card hidden" id="profileCard">
+    <button class="ghost" id="btnBackToPlan" style="margin-bottom:14px;">← Back</button>
+    <h3>Add a learner profile</h3>
+    <div class="row">
+      <div class="field"><label>Name</label><input id="profName"></div>
+      <div class="field"><label>Stage</label>
+        <select id="profLevel"></select>
+      </div>
+    </div>
+    <div class="field"><label>Language</label>
+      <select id="profLang"><option>English</option><option>Urdu</option><option>Arabic</option></select>
+    </div>
+    <button id="btnAddProfile">Add profile</button>
+    <div id="profileList" style="margin-top:10px;"></div>
+  </div>
+
+
+  <div class="card hidden" id="appCard">
+    <div class="tabs">
+      <button data-tab="teacher" class="active">AI Teacher</button>
+      <button data-tab="library">Library</button>
+      <button data-tab="exam">Exam</button>
+      <button data-tab="path">Learning Path</button>
+    </div>
+
+    <div id="tab-teacher">
+      <div class="row">
+        <div class="field"><label>Active profile</label><select id="activeProfile"></select></div>
+        <div class="field"><label>Book context (optional)</label><select id="activeBook"><option value="">— none —</option></select></div>
+      </div>
+      <div class="chatlog" id="chatlog"></div>
+      <div class="row" style="grid-template-columns:1fr auto;">
+        <input id="chatInput" placeholder="Ask about your book or any topic...">
+        <button id="btnAsk">Ask</button>
+      </div>
+    </div>
+
+    <div id="tab-library" class="hidden">
+      <h3>Upload a book / syllabus / paper / thesis (PDF)</h3>
+      <div class="row">
+        <div class="field"><label>File</label><input type="file" id="bookFile" accept="application/pdf"></div>
+        <div class="field"><label>Kind</label><select id="bookKind"><option value="book">Book</option><option value="syllabus">Syllabus</option><option value="paper">Paper</option><option value="thesis">Thesis</option><option value="research">Research</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Title</label><input id="bookTitle"></div>
+        <div class="field"><label>Author</label><input id="bookAuthor"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Language</label><input id="bookLang" value="English"></div>
+        <div class="field"><label>Subject</label><input id="bookSubject"></div>
+      </div>
+      <button id="btnUpload">Upload</button>
+      <div id="uploadStatus" class="note"></div>
+      <h3 style="margin-top:20px;">Library</h3>
+      <div id="libraryList"></div>
+    </div>
+
+    <div id="tab-exam" class="hidden">
+      <div class="row">
+        <div class="field"><label>Topic</label><input id="examTopic"></div>
+        <div class="field"><label>Questions</label><select id="examCount"><option>3</option><option selected>5</option></select></div>
+      </div>
+      <button id="btnExam">Generate quiz</button>
+      <div id="examArea" style="margin-top:14px;"></div>
+    </div>
+
+    <div id="tab-path" class="hidden">
+      <div class="field"><label>Goal</label><input id="pathGoal" placeholder="e.g. Become a software engineer"></div>
+      <button id="btnPath">Generate path</button>
+      <div id="pathArea" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = window.location.origin.includes('4000') ? window.location.origin : 'http://localhost:4000';
+let TOKEN = null, PROFILES = [], BOOKS = [];
+const LEVELS = ['Play Group / KG','Primary (Grade 1–5)','Middle (Grade 6–8)','Secondary (Grade 9–10)','Higher Secondary (Grade 11–12)','Undergraduate','Graduate / Masters','PhD / Research'];
+LEVELS.forEach(l=>{ const o=document.createElement('option'); o.textContent=l; document.getElementById('profLevel').appendChild(o); });
+
+async function api(path, opts={}){
+  const headers = opts.headers || {};
+  if (TOKEN) headers['Authorization'] = 'Bearer ' + TOKEN;
+  if (!(opts.body instanceof FormData) && opts.body) headers['Content-Type'] = 'application/json';
+  const resp = await fetch(API + path, {...opts, headers});
+  const data = await resp.json().catch(()=>({}));
+  if (!resp.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+document.getElementById('btnSignup').addEventListener('click', async ()=>{
+  try{
+    const body = JSON.stringify({name:val('suName'),email:val('suEmail'),password:val('suPass'),country:val('suCountry')});
+    const data = await api('/api/auth/signup',{method:'POST',body});
+    TOKEN = data.token; afterAuth();
+  }catch(e){ setText('authStatus', e.message); }
+});
+document.getElementById('btnLogin').addEventListener('click', async ()=>{
+  try{
+    const body = JSON.stringify({email:val('suEmail'),password:val('suPass')});
+    const data = await api('/api/auth/login',{method:'POST',body});
+    TOKEN = data.token; afterAuth();
+  }catch(e){ setText('authStatus', e.message); }
+});
+function afterAuth(){
+  hide('authCard'); show('verifyCard');
+  setText('acctPill','Signed in — verify to continue');
+  show('btnSignOut');
+}
+document.getElementById('btnVerify').addEventListener('click', async ()=>{
+  await api('/api/auth/verify-parent',{method:'POST'});
+  hide('verifyCard'); show('planCard');
+});
+document.getElementById('btnSubscribe').addEventListener('click', async ()=>{
+  const plan = document.getElementById('planSelect').value;
+  await api('/api/subscriptions/subscribe',{method:'POST',body:JSON.stringify({plan})});
+  hide('planCard'); show('profileCard'); show('appCard');
+  document.getElementById('acctPill').classList.add('on');
+  setText('acctPill', plan + ' plan — active');
+  loadProfiles(); loadBooks();
+});
+document.getElementById('btnAddProfile').addEventListener('click', async ()=>{
+  const body = JSON.stringify({name:val('profName'),level:document.getElementById('profLevel').value,language:document.getElementById('profLang').value});
+  await api('/api/auth/profiles',{method:'POST',body});
+  loadProfiles();
+});
+
+/* ---------------- Back navigation between setup steps ---------------- */
+document.getElementById('btnBackToAuth').addEventListener('click', ()=>{ hide('verifyCard'); show('authCard'); });
+document.getElementById('btnBackToVerify').addEventListener('click', ()=>{ hide('planCard'); show('verifyCard'); });
+document.getElementById('btnBackToPlan').addEventListener('click', ()=>{ hide('profileCard'); show('planCard'); });
+
+/* ---------------- Sign out ---------------- */
+document.getElementById('btnSignOut').addEventListener('click', ()=>{
+  TOKEN = null; PROFILES = []; BOOKS = [];
+  ['verifyCard','planCard','profileCard','appCard'].forEach(hide);
+  show('authCard');
+  hide('btnSignOut');
+  document.getElementById('acctPill').classList.remove('on');
+  setText('acctPill','Not signed in');
+  document.getElementById('suEmail').value=''; document.getElementById('suPass').value='';
+  document.getElementById('chatlog').innerHTML='';
+  document.getElementById('profileList').innerHTML='';
+  document.getElementById('libraryList').innerHTML='';
+  document.getElementById('examArea').innerHTML='';
+  document.getElementById('pathArea').innerHTML='';
+});
+async function loadProfiles(){
+  PROFILES = await api('/api/auth/profiles');
+  document.getElementById('profileList').innerHTML = PROFILES.map(p=>`<span class="chip">${p.name} — ${p.level}</span>`).join('');
+  const sel = document.getElementById('activeProfile');
+  sel.innerHTML = PROFILES.map(p=>`<option value="${p.id}" data-level="${p.level}" data-lang="${p.language}">${p.name}</option>`).join('');
+}
+async function loadBooks(){
+  BOOKS = await api('/api/books');
+  document.getElementById('activeBook').innerHTML = '<option value="">— none —</option>' + BOOKS.map(b=>`<option value="${b.id}">${b.title}</option>`).join('');
+  document.getElementById('libraryList').innerHTML = BOOKS.map(b=>`<div class="chip">${b.title} · ${b.kind} · ${b.language} · ${b.level}</div>`).join('');
+}
+
+// tabs
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    ['teacher','library','exam','path'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
+  });
+});
+
+// teacher chat
+document.getElementById('btnAsk').addEventListener('click', async ()=>{
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim(); if(!text) return;
+  const sel = document.getElementById('activeProfile');
+  const opt = sel.options[sel.selectedIndex];
+  if(!opt){ alert('Add a learner profile first.'); return; }
+  addMsg('user', text); input.value='';
+  const bookId = document.getElementById('activeBook').value;
+  try{
+    const data = await api('/api/teacher/ask',{method:'POST',body:JSON.stringify({
+      profileId: opt.value, message:text, level: opt.dataset.level, language: opt.dataset.lang, bookId: bookId || undefined
+    })});
+    addMsg('ai', data.reply);
+  }catch(e){ addMsg('ai', 'Error: '+e.message); }
+});
+function addMsg(role,text){
+  const div=document.createElement('div'); div.className='msg '+role; div.textContent=text;
+  const log=document.getElementById('chatlog'); log.appendChild(div); log.scrollTop=log.scrollHeight;
+}
+
+// upload
+document.getElementById('btnUpload').addEventListener('click', async ()=>{
+  const file = document.getElementById('bookFile').files[0];
+  if(!file){ setText('uploadStatus','Choose a PDF first.'); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('title', val('bookTitle')); fd.append('author', val('bookAuthor'));
+  fd.append('language', val('bookLang')); fd.append('subject', val('bookSubject'));
+  fd.append('kind', document.getElementById('bookKind').value);
+  fd.append('level', 'General');
+  setText('uploadStatus','Uploading and extracting text…');
+  try{
+    const data = await api('/api/books/upload',{method:'POST',body:fd});
+    setText('uploadStatus', `Uploaded "${data.book.title}" — ${data.chunkCount} chunk(s) indexed.`);
+    loadBooks();
+  }catch(e){ setText('uploadStatus','Error: '+e.message); }
+});
+
+// exam
+document.getElementById('btnExam').addEventListener('click', async ()=>{
+  const sel = document.getElementById('activeProfile');
+  const opt = sel.options[sel.selectedIndex];
+  if(!opt){ alert('Add a learner profile first.'); return; }
+  const topic = val('examTopic'); const count = document.getElementById('examCount').value;
+  const area = document.getElementById('examArea'); area.innerHTML = 'Generating…';
+  try{
+    const data = await api('/api/exam/generate',{method:'POST',body:JSON.stringify({topic, level: opt.dataset.level, count})});
+    area.innerHTML = data.questions.map((q,i)=>`<div class="card"><b>${i+1}. ${q.question}</b><br>` +
+      q.options.map((o,oi)=>`<label style="display:block;margin:4px 0;"><input type="radio" name="eq${i}" value="${oi}"> ${o}</label>`).join('') +
+      `<div class="note">Correct: ${q.options[q.correctIndex]} — ${q.explanation}</div></div>`).join('');
+  }catch(e){ area.innerHTML = 'Error: '+e.message; }
+});
+
+// path
+document.getElementById('btnPath').addEventListener('click', async ()=>{
+  const sel = document.getElementById('activeProfile');
+  const opt = sel.options[sel.selectedIndex];
+  if(!opt){ alert('Add a learner profile first.'); return; }
+  const goal = val('pathGoal');
+  const area = document.getElementById('pathArea'); area.innerHTML = 'Drafting…';
+  try{
+    const data = await api('/api/path/generate',{method:'POST',body:JSON.stringify({profileId:opt.value, level: opt.dataset.level, goal})});
+    area.innerHTML = data.stages.map((s,i)=>`<div class="card"><b>${i+1}. ${s.stage}</b><div class="note">${s.note}</div>${(s.focus||[]).map(f=>`<span class="chip">${f}</span>`).join('')}</div>`).join('');
+  }catch(e){ area.innerHTML = 'Error: '+e.message; }
+});
+
+function val(id){ return document.getElementById(id).value.trim(); }
+function setText(id,t){ document.getElementById(id).textContent = t; }
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+
+/* ---------------- Free demo (no signup) ---------------- */
+let demoRemaining = { ask: 6, exam: 2, path: 1 };
+function updateDemoLimits(){
+  setText('demoLimits', `${demoRemaining.ask} free questions, ${demoRemaining.exam} quiz, ${demoRemaining.path} learning path left today.`);
+}
+updateDemoLimits();
+function showDemoUpsell(){ document.getElementById('demoUpsell').style.display = 'block'; }
+function addDemoMsg(role, text){
+  const div = document.createElement('div'); div.className = 'msg ' + role; div.textContent = text;
+  const log = document.getElementById('demoChatlog'); log.appendChild(div); log.scrollTop = log.scrollHeight;
+}
+document.getElementById('demoAsk').addEventListener('click', async ()=>{
+  const input = document.getElementById('demoInput');
+  const text = input.value.trim(); if(!text) return;
+  addDemoMsg('user', text); input.value = '';
+  try{
+    const resp = await fetch(API + '/api/demo/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message:text})});
+    const data = await resp.json();
+    if(resp.status === 429){ addDemoMsg('ai', data.error); showDemoUpsell(); return; }
+    addDemoMsg('ai', data.reply);
+    if(typeof data.remaining === 'number'){ demoRemaining.ask = data.remaining; updateDemoLimits(); if(data.remaining===0) showDemoUpsell(); }
+  }catch(e){ addDemoMsg('ai','Demo is unavailable right now — please try again shortly.'); }
+});
+document.getElementById('demoInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ document.getElementById('demoAsk').click(); } });
+document.getElementById('demoExamBtn').addEventListener('click', async ()=>{
+  const area = document.getElementById('demoExtra'); area.innerHTML = 'Generating sample quiz…';
+  try{
+    const resp = await fetch(API + '/api/demo/exam', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({topic:'Photosynthesis'})});
+    const data = await resp.json();
+    if(resp.status === 429){ area.innerHTML = data.error; showDemoUpsell(); return; }
+    area.innerHTML = data.questions.map((q,i)=>`<div class="card"><b>${i+1}. ${q.question}</b><br>${q.options.map(o=>`<div>• ${o}</div>`).join('')}<div class="note">Correct answer: ${q.options[q.correctIndex]} — ${q.explanation}</div></div>`).join('');
+    if(typeof data.remaining === 'number'){ demoRemaining.exam = data.remaining; updateDemoLimits(); if(data.remaining===0) showDemoUpsell(); }
+  }catch(e){ area.innerHTML = 'Demo is unavailable right now — please try again shortly.'; }
+});
+document.getElementById('demoPathBtn').addEventListener('click', async ()=>{
+  const area = document.getElementById('demoExtra'); area.innerHTML = 'Drafting sample learning path…';
+  try{
+    const resp = await fetch(API + '/api/demo/path', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({goal:'Become a doctor'})});
+    const data = await resp.json();
+    if(resp.status === 429){ area.innerHTML = data.error; showDemoUpsell(); return; }
+    area.innerHTML = data.stages.map((s,i)=>`<div class="card"><b>${i+1}. ${s.stage}</b><div class="note">${s.note}</div>${(s.focus||[]).map(f=>`<span class="chip">${f}</span>`).join('')}</div>`).join('');
+    if(typeof data.remaining === 'number'){ demoRemaining.path = data.remaining; updateDemoLimits(); if(data.remaining===0) showDemoUpsell(); }
+  }catch(e){ area.innerHTML = 'Demo is unavailable right now — please try again shortly.'; }
+});
+</script>
+</body>
+</html>
