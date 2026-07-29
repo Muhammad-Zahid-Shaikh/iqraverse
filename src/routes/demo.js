@@ -62,6 +62,7 @@ router.post('/ask', async (req, res) => {
     const reply = await askClaude({ system, messages: [{ role: 'user', content: message }] });
     res.json({ reply, remaining: r.remaining, demoBook: demoBook ? demoBook.title : null });
   } catch (e) {
+    console.error('[' + __filename + ']', e);
     res.status(502).json({ error: 'The demo teacher is unavailable right now — please try again shortly.' });
   }
 });
@@ -78,6 +79,7 @@ router.post('/exam', async (req, res) => {
     const parsed = JSON.parse(stripFences(raw));
     res.json({ questions: parsed.questions, remaining: r.remaining });
   } catch (e) {
+    console.error('[' + __filename + ']', e);
     res.status(502).json({ error: 'The demo quiz generator is unavailable right now — please try again shortly.' });
   }
 });
@@ -94,6 +96,7 @@ router.post('/path', async (req, res) => {
     const parsed = JSON.parse(stripFences(raw));
     res.json({ stages: parsed.stages, remaining: r.remaining });
   } catch (e) {
+    console.error('[' + __filename + ']', e);
     res.status(502).json({ error: 'The demo path generator is unavailable right now — please try again shortly.' });
   }
 });

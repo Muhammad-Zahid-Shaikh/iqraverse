@@ -27,6 +27,7 @@ router.post('/generate', requireAuth, async (req, res) => {
     }
     res.json({ goal, level, stages: parsed.stages });
   } catch (e) {
+    console.error('[' + __filename + ']', e);
     res.status(502).json({ error: 'Could not generate learning path', detail: String(e.message || e) });
   }
 });

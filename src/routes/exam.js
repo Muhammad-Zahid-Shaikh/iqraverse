@@ -21,6 +21,7 @@ router.post('/generate', requireAuth, async (req, res) => {
     const parsed = JSON.parse(stripFences(raw));
     res.json({ topic, level, questions: parsed.questions });
   } catch (e) {
+    console.error('[' + __filename + ']', e);
     res.status(502).json({ error: 'Could not generate quiz', detail: String(e.message || e) });
   }
 });

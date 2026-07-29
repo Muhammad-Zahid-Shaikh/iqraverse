@@ -38,6 +38,7 @@ router.post('/ask', requireAuth, async (req, res) => {
     const reply = await askClaude({ system, messages: [{ role: 'user', content: message }] });
     res.json({ reply, usedBook: book ? { id: book.id, title: book.title } : null, contextChunks: context ? 3 : 0 });
   } catch (e) {
+    console.error('[' + __filename + ']', e);
     res.status(502).json({ error: 'AI Teacher is unavailable right now', detail: String(e.message || e) });
   }
 });

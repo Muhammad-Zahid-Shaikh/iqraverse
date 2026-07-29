@@ -34,6 +34,37 @@ router.post('/bootstrap', async (req, res) => {
   res.status(201).json({ ok: true, message: 'Admin account created. Log in at /admin.html.' });
 });
 
+// Account recovery: reset (or create) an admin account's password using
+// ADMIN_BOOTSTRAP_SECRET as proof of ownership. Unlike /bootstrap, this
+// works even if an admin already exists — it's the actual "forgot password"
+// path for the one account that has no email-based reset yet.
+router.post('/recover', async (req, res) => {
+  const { email, newPassword, secret } = req.body;
+  if (!secret || secret !== process.env.ADMIN_BOOTSTRAP_SECRET) {
+    return res.status(403).json({ error: 'Invalid or missing recovery secret' });
+  }
+  if (!email || !newPassword) return res.status(400).json({ error: 'email and newPassword are required' });
+  if (newPassword.length < 6) return res.status(400).json({ error: 'newPassword must be at least 6 characters' });
+
+  await db.read();
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  let user = db.data.users.find((u) => u.email === email);
+
+  if (user) {
+    user.passwordHash = passwordHash;
+    user.role = 'admin';
+    user.parentVerified = true;
+  } else {
+    user = {
+      id: uuid(), name: 'Admin', email, passwordHash, country: null,
+      role: 'admin', parentVerified: true, createdAt: new Date().toISOString(),
+    };
+    db.data.users.push(user);
+  }
+  await db.write();
+  res.json({ ok: true, message: 'Password reset. You can log in now.' });
+});
+
 // Promote an existing user to admin — only callable by an existing admin.
 router.post('/promote', requireAuth, requireAdmin, async (req, res) => {
   const { email } = req.body;
@@ -75,6 +106,19 @@ router.get('/users', requireAuth, requireAdmin, async (req, res) => {
     };
   });
   res.json(users);
+});
+
+// Lets the admin help a locked-out parent reset their password, since
+// there's no email-based self-service reset yet.
+router.put('/users/:id/reset-password', requireAuth, requireAdmin, async (req, res) => {
+  const { newPassword } = req.body;
+  if (!newPassword || newPassword.length < 6) return res.status(400).json({ error: 'newPassword must be at least 6 characters' });
+  await db.read();
+  const user = db.data.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'Not found' });
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  await db.write();
+  res.json({ ok: true });
 });
 
 router.get('/books', requireAuth, requireAdmin, async (req, res) => {
