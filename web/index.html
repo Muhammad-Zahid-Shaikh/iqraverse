@@ -172,7 +172,7 @@ button:disabled{opacity:.5;cursor:not-allowed;}
 </div>
 
 <script>
-const API = window.location.origin.includes('4000') ? window.location.origin : 'http://localhost:4000';
+const API = window.location.origin;
 let TOKEN = null, PROFILES = [], BOOKS = [];
 const LEVELS = ['Play Group / KG','Primary (Grade 1–5)','Middle (Grade 6–8)','Secondary (Grade 9–10)','Higher Secondary (Grade 11–12)','Undergraduate','Graduate / Masters','PhD / Research'];
 LEVELS.forEach(l=>{ const o=document.createElement('option'); o.textContent=l; document.getElementById('profLevel').appendChild(o); });
