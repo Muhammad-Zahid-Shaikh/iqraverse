@@ -365,9 +365,10 @@ async function loadSurahList(){
     const list = Array.isArray(data) ? data : (data.surahs || Object.values(data || {}));
     sel.innerHTML = list.map(s=>{
       const num = s.number ?? s.surah_number ?? s.id;
-      const name = s.englishName ?? s.english_name ?? s.name_en ?? s.name ?? ('Surah '+num);
+      const name = s.englishName ?? s.english_name ?? s.name_en ?? s.name ?? s.transliteration ?? s.name_simple ?? ('Surah '+num);
       return `<option value="${num}">${num}. ${name}</option>`;
     }).join('');
+    if (list.length) loadSurah(); // auto-load the first surah — a pre-selected dropdown never fires 'change' on its own
   }catch(e){
     sel.innerHTML = '<option value="">Could not load surah list</option>';
     console.error(e);
