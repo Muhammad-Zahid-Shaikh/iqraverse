@@ -1,6 +1,6 @@
 const express = require('express');
 const { randomUUID: uuid } = require('crypto');
-const { db } = require('../lib/db');
+const { query } = require('../lib/db');
 const { requireAuth } = require('../middleware/auth');
 const { askClaude } = require('../lib/claude');
 
@@ -21,20 +21,21 @@ router.post('/generate', requireAuth, async (req, res) => {
     const parsed = JSON.parse(stripFences(raw));
 
     if (profileId) {
-      await db.read();
-      db.data.learningPaths.push({ id: uuid(), profileId, goal, stages: parsed.stages, createdAt: new Date().toISOString() });
-      await db.write();
+      await query(
+        `INSERT INTO learning_paths (id, profile_id, goal, stages_json) VALUES ($1, $2, $3, $4)`,
+        [uuid(), profileId, goal, JSON.stringify(parsed.stages)]
+      );
     }
     res.json({ goal, level, stages: parsed.stages });
   } catch (e) {
-    console.error('[' + __filename + ']', e);
+    console.error('[path.js]', e);
     res.status(502).json({ error: 'Could not generate learning path', detail: String(e.message || e) });
   }
 });
 
 router.get('/history/:profileId', async (req, res) => {
-  await db.read();
-  res.json(db.data.learningPaths.filter((p) => p.profileId === req.params.profileId));
+  const { rows } = await query('SELECT * FROM learning_paths WHERE profile_id = $1 ORDER BY created_at DESC', [req.params.profileId]);
+  res.json(rows.map((r) => ({ id: r.id, profileId: r.profile_id, goal: r.goal, stages: JSON.parse(r.stages_json), createdAt: r.created_at })));
 });
 
 module.exports = router;

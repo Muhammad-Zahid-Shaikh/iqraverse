@@ -86,8 +86,8 @@ about that rather than faking them silently:
 
 | Piece | Demo state | Production swap |
 |---|---|---|
-| Database | `lib/db.js`, a JSON file (lowdb) | Postgres via `prisma/schema.prisma` (already written) |
-| Book search | Keyword overlap (`lib/pdf.js`) | Embeddings + pgvector/Pinecone |
+| Database | ✅ Real Postgres (`sql/schema.sql` + `pg`), no ORM binary downloads | Add `pgvector` when moving off keyword search |
+| Book search | Keyword overlap (`lib/pdf.js`) | Embeddings + pgvector, using the same Postgres instance |
 | File storage | Local `uploads/` folder | S3/GCS + CDN |
 | KYC | Simulated | Persona / Onfido / Stripe Identity |
 | Payments | Simulated | Stripe Billing (web) + StoreKit/Play Billing (mobile — required by Apple/Google, can't use Stripe directly inside the app) |
@@ -180,27 +180,33 @@ automatically within about a minute → your live URL just updates itself.
 9. Open that URL — same app you've been testing, now live on the internet
    for anyone with the link.
 
-### The one real limitation right now
+### Setting up the database
 
-This demo's "database" is a single JSON file (`data.json`) written to disk.
-Railway's filesystem is not permanent across redeploys — **every time you
-push a code update, your accounts/books/quiz history reset**, the same way
-they do now when you delete `data.json` locally. This is fine for
-continuing to build and demo the product, but before real users sign up,
-swap this for the real Postgres database already modeled in
-`prisma/schema.prisma` — Railway offers one-click Postgres, and that's the
-next concrete step once you're ready. Ask me and I'll do that swap.
+This app requires a real Postgres database — data no longer resets on
+redeploy. On Railway:
+
+1. In your Railway project, click **"+ New"** → **"Database"** →
+   **"Add PostgreSQL"**. This creates a separate Postgres service.
+2. Open your app service → **Variables** → **"New Variable"** → click
+   **"Add Reference"** (or similar, wording varies) → select the Postgres
+   service's `DATABASE_URL`. This wires your app to the database without
+   you ever handling the connection string by hand.
+3. Redeploy. On first boot, the app automatically creates all needed
+   tables (see `sql/schema.sql`) and seeds the demo book and default
+   pricing plans — no manual migration step needed.
+
+Once this is done, restarts and redeploys no longer wipe your data. (An
+earlier version of this README described the storage as a temporary JSON
+file with this exact limitation — that's now fixed.)
 
 ## Immediate next steps, in order
 
 1. Decide the content-rights model above before ingesting any real library.
-2. Stand up Postgres (e.g. on Railway) and run `prisma migrate dev` against
-   `prisma/schema.prisma`.
-3. Get an `ANTHROPIC_API_KEY` and confirm live AI Teacher/Exam/Path
+2. Get an `ANTHROPIC_API_KEY` and confirm live AI Teacher/Exam/Path
    responses (everything else in this repo is already wired for it).
-4. Deploy the backend (Railway/Render) and frontend (Vercel) so you have a
+3. Deploy the backend (Railway/Render) and frontend (Vercel) so you have a
    real public URL to test with actual users.
-5. Start the React Native app, reusing this same API — that's the mobile
+4. Start the React Native app, reusing this same API — that's the mobile
    deliverable, and I can scaffold it the same way I scaffolded this backend
    if you want to keep building here.
 6. Bring in Stripe + a KYC vendor once you're ready to accept real users and

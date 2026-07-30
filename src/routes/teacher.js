@@ -1,6 +1,5 @@
 const express = require('express');
-const { randomUUID: uuid } = require('crypto');
-const { db } = require('../lib/db');
+const { query } = require('../lib/db');
 const { requireAuth } = require('../middleware/auth');
 const { askClaude } = require('../lib/claude');
 const { scoreChunks } = require('../lib/pdf');
@@ -8,19 +7,18 @@ const { scoreChunks } = require('../lib/pdf');
 const router = express.Router();
 
 router.post('/ask', requireAuth, async (req, res) => {
-  const { profileId, message, level, language, subject, bookId } = req.body;
+  const { message, level, language, subject, bookId } = req.body;
   if (!message || !level) return res.status(400).json({ error: 'message and level are required' });
-
-  await db.read();
 
   let context = '';
   let book = null;
   if (bookId) {
-    book = db.data.books.find((b) => b.id === bookId);
-    const chunks = db.data.chunks.filter((c) => c.bookId === bookId);
-    const relevant = scoreChunks(chunks, message, 3);
-    if (relevant.length) {
-      context = relevant.map((c) => c.text).join('\n---\n');
+    const bookResult = await query('SELECT * FROM books WHERE id = $1', [bookId]);
+    book = bookResult.rows[0] || null;
+    if (book) {
+      const chunksResult = await query('SELECT idx, text FROM book_chunks WHERE book_id = $1 ORDER BY idx', [bookId]);
+      const relevant = scoreChunks(chunksResult.rows.map((c) => ({ text: c.text })), message, 3);
+      if (relevant.length) context = relevant.map((c) => c.text).join('\n---\n');
     }
   }
 
@@ -38,7 +36,7 @@ router.post('/ask', requireAuth, async (req, res) => {
     const reply = await askClaude({ system, messages: [{ role: 'user', content: message }] });
     res.json({ reply, usedBook: book ? { id: book.id, title: book.title } : null, contextChunks: context ? 3 : 0 });
   } catch (e) {
-    console.error('[' + __filename + ']', e);
+    console.error('[teacher.js]', e);
     res.status(502).json({ error: 'AI Teacher is unavailable right now', detail: String(e.message || e) });
   }
 });

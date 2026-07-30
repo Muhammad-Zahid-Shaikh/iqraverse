@@ -6,16 +6,13 @@
 // clear, friendly upgrade prompt instead of a dead end.
 
 const express = require('express');
-const { db } = require('../lib/db');
+const { query } = require('../lib/db');
 const { askClaude } = require('../lib/claude');
 const { checkLimit } = require('../lib/rateLimit');
 const { scoreChunks } = require('../lib/pdf');
 
 const router = express.Router();
 
-// Tune these based on real conversion data once you're live. Generous
-// enough that a genuinely curious visitor completes the "aha" moment;
-// capped enough that it can't replace a real account.
 const LIMITS = { ask: 6, exam: 2, path: 1 };
 const WINDOW_MS = 24 * 60 * 60 * 1000; // per day, per IP
 
@@ -42,12 +39,12 @@ router.post('/ask', async (req, res) => {
   const { message, level = 'Middle (Grade 6–8)', language = 'English' } = req.body;
   if (!message) return res.status(400).json({ error: 'message is required' });
 
-  await db.read();
-  const demoBook = db.data.books.find((b) => b.isDemo);
+  const bookResult = await query('SELECT * FROM books WHERE is_demo = TRUE LIMIT 1');
+  const demoBook = bookResult.rows[0] || null;
   let context = '';
   if (demoBook) {
-    const chunks = db.data.chunks.filter((c) => c.bookId === demoBook.id);
-    const relevant = scoreChunks(chunks, message, 3);
+    const chunksResult = await query('SELECT text FROM book_chunks WHERE book_id = $1 ORDER BY idx', [demoBook.id]);
+    const relevant = scoreChunks(chunksResult.rows.map((c) => ({ text: c.text })), message, 3);
     context = relevant.map((c) => c.text).join('\n---\n');
   }
 
@@ -62,7 +59,7 @@ router.post('/ask', async (req, res) => {
     const reply = await askClaude({ system, messages: [{ role: 'user', content: message }] });
     res.json({ reply, remaining: r.remaining, demoBook: demoBook ? demoBook.title : null });
   } catch (e) {
-    console.error('[' + __filename + ']', e);
+    console.error('[demo.js]', e);
     res.status(502).json({ error: 'The demo teacher is unavailable right now — please try again shortly.' });
   }
 });
@@ -79,7 +76,7 @@ router.post('/exam', async (req, res) => {
     const parsed = JSON.parse(stripFences(raw));
     res.json({ questions: parsed.questions, remaining: r.remaining });
   } catch (e) {
-    console.error('[' + __filename + ']', e);
+    console.error('[demo.js]', e);
     res.status(502).json({ error: 'The demo quiz generator is unavailable right now — please try again shortly.' });
   }
 });
@@ -96,7 +93,7 @@ router.post('/path', async (req, res) => {
     const parsed = JSON.parse(stripFences(raw));
     res.json({ stages: parsed.stages, remaining: r.remaining });
   } catch (e) {
-    console.error('[' + __filename + ']', e);
+    console.error('[demo.js]', e);
     res.status(502).json({ error: 'The demo path generator is unavailable right now — please try again shortly.' });
   }
 });

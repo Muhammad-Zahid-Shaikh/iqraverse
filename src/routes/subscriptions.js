@@ -1,13 +1,19 @@
 const express = require('express');
 const { randomUUID: uuid } = require('crypto');
-const { db } = require('../lib/db');
+const { query } = require('../lib/db');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
+function toPlanObject(rows) {
+  const out = {};
+  rows.forEach((r) => { out[r.name] = { price: Number(r.price), profileLimit: r.profile_limit }; });
+  return out;
+}
+
 router.get('/plans', async (req, res) => {
-  await db.read();
-  res.json(db.data.plans);
+  const { rows } = await query('SELECT * FROM plans');
+  res.json(toPlanObject(rows));
 });
 
 // Shaped exactly like a Stripe Checkout confirmation handler would be —
@@ -15,28 +21,24 @@ router.get('/plans', async (req, res) => {
 // webhook listener for `invoice.paid` / `customer.subscription.deleted`.
 router.post('/subscribe', requireAuth, async (req, res) => {
   const { plan } = req.body;
-  await db.read();
-  if (!db.data.plans[plan]) return res.status(400).json({ error: 'Unknown plan' });
+  const planRow = await query('SELECT * FROM plans WHERE name = $1', [plan]);
+  if (!planRow.rows.length) return res.status(400).json({ error: 'Unknown plan' });
 
-  const existing = db.data.subscriptions.find((s) => s.userId === req.user.id && s.status === 'active');
-  if (existing) existing.status = 'cancelled';
+  await query(`UPDATE subscriptions SET status = 'cancelled' WHERE user_id = $1 AND status = 'active'`, [req.user.id]);
 
-  const sub = {
-    id: uuid(),
-    userId: req.user.id,
-    plan,
-    status: 'active',
-    createdAt: new Date().toISOString(),
-  };
-  db.data.subscriptions.push(sub);
-  await db.write();
-  res.status(201).json(sub);
+  const id = uuid();
+  const { rows } = await query(
+    `INSERT INTO subscriptions (id, user_id, plan, status) VALUES ($1, $2, $3, 'active') RETURNING *`,
+    [id, req.user.id, plan]
+  );
+  const s = rows[0];
+  res.status(201).json({ id: s.id, userId: s.user_id, plan: s.plan, status: s.status, createdAt: s.created_at });
 });
 
 router.get('/me', requireAuth, async (req, res) => {
-  await db.read();
-  const sub = db.data.subscriptions.find((s) => s.userId === req.user.id && s.status === 'active');
-  res.json(sub || null);
+  const { rows } = await query(`SELECT * FROM subscriptions WHERE user_id = $1 AND status = 'active' LIMIT 1`, [req.user.id]);
+  const s = rows[0];
+  res.json(s ? { id: s.id, userId: s.user_id, plan: s.plan, status: s.status, createdAt: s.created_at } : null);
 });
 
 module.exports = router;

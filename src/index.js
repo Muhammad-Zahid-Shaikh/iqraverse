@@ -44,6 +44,9 @@ initDb().then(() => {
   app.listen(PORT, () => {
     console.log(`IQRAVERSE API listening on :${PORT}${MOCK_MODE ? ' (MOCK MODE — no ANTHROPIC_API_KEY set)' : ''}`);
   });
+}).catch((e) => {
+  console.error('Failed to initialize database:', e);
+  process.exit(1);
 });
 
 module.exports = app;
