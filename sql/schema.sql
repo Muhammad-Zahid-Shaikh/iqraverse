@@ -77,3 +77,12 @@ CREATE TABLE IF NOT EXISTS plans (
   price         NUMERIC NOT NULL,
   profile_limit INT NOT NULL
 );
+
+-- Generic cache for Qur'an API responses (Arabic text, translations,
+-- word-by-word, tafsir). Quranic content never changes, so caching
+-- indefinitely is safe and avoids repeated calls to the external API.
+CREATE TABLE IF NOT EXISTS quran_cache (
+  key        TEXT PRIMARY KEY,
+  payload    TEXT NOT NULL,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
