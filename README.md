@@ -211,3 +211,5 @@ file with this exact limitation — that's now fixed.)
    if you want to keep building here.
 6. Bring in Stripe + a KYC vendor once you're ready to accept real users and
    real money — that's a legal/business step as much as a technical one.
+
+<!-- redeploy trigger: confirming DATABASE_URL is picked up after Postgres was added -->
