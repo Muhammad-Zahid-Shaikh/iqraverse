@@ -86,3 +86,15 @@ CREATE TABLE IF NOT EXISTS quran_cache (
   payload    TEXT NOT NULL,
   fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- General subject/topic scaffolding for browsing by grade. Deliberately
+-- generic starting content, not verbatim textbook chapters — real
+-- accuracy comes from uploading the official textbook PDF via the
+-- Library, which the AI Teacher then grounds itself in directly.
+CREATE TABLE IF NOT EXISTS curriculum_topics (
+  id          TEXT PRIMARY KEY,
+  grade       INT NOT NULL,
+  subject     TEXT NOT NULL,
+  topic       TEXT NOT NULL,
+  order_index INT NOT NULL DEFAULT 0
+);

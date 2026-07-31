@@ -16,6 +16,10 @@
 .translation-en{font-size:14.5px;margin-bottom:6px;}
 .translation-ur{direction:rtl;text-align:right;font-family:'Noto Nastaliq Urdu',serif;font-size:18px;line-height:1.9;color:var(--text);margin-bottom:8px;}
 .tafsir-box{display:none;background:var(--surface-2);border-radius:8px;padding:12px;margin-top:10px;font-size:13.5px;line-height:1.6;}
+.subject-card{background:var(--ink-2);border:1px solid rgba(147,160,201,.2);border-radius:12px;padding:16px;margin-bottom:14px;}
+.subject-card h4{margin:0 0 10px;font-size:16px;color:var(--gold-2);}
+.topic-chip{display:inline-flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid rgba(147,160,201,.25);border-radius:999px;padding:6px 6px 6px 14px;font-size:13px;margin:4px 6px 4px 0;}
+.topic-chip button{background:var(--gold);color:var(--text-dark);border:none;border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;font-weight:600;}
 :root{--ink:#11162b;--ink-2:#181f42;--surface:#1e2652;--surface-2:#252d5e;--gold:#d7ad55;--gold-2:#f0ca7e;--text:#eae5d6;--muted:#93a0c9;--text-dark:#221d12;--good:#5aa07f;--bad:#c06a5f;}
 *{box-sizing:border-box;} body{margin:0;background:var(--ink);color:var(--text);font-family:'Inter','Noto Sans Arabic',sans-serif;line-height:1.55;}
 h1,h2,h3{font-family:'Fraunces',serif;font-weight:600;}
@@ -129,6 +133,7 @@ button:disabled{opacity:.5;cursor:not-allowed;}
       <button data-tab="library">Library</button>
       <button data-tab="exam">Exam</button>
       <button data-tab="path">Learning Path</button>
+      <button data-tab="subjects">Subjects</button>
       <button data-tab="quran">Qur'an</button>
     </div>
 
@@ -177,6 +182,11 @@ button:disabled{opacity:.5;cursor:not-allowed;}
       <div class="field"><label>Goal</label><input id="pathGoal" placeholder="e.g. Become a software engineer"></div>
       <button id="btnPath">Generate path</button>
       <div id="pathArea" style="margin-top:14px;"></div>
+    </div>
+
+    <div id="tab-subjects" class="hidden">
+      <p class="note">General Class 5 topics to get started. For exact textbook-accurate answers, upload your official Sindh Textbook Board PDF in the Library tab — the AI Teacher will then ground its answers in that exact book.</p>
+      <div id="subjectsArea">Loading…</div>
     </div>
 
     <div id="tab-quran" class="hidden">
@@ -285,7 +295,7 @@ document.querySelectorAll('.tabs button').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
-    ['teacher','library','exam','path','quran'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
+    ['teacher','library','exam','path','subjects','quran'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
   });
 });
 
@@ -356,7 +366,50 @@ document.getElementById('btnPath').addEventListener('click', async ()=>{
   }catch(e){ area.innerHTML = 'Error: '+e.message; }
 });
 
-/* ---------------- Qur'an Explorer ---------------- */
+/* ---------------- Subjects (Class 5 curriculum) ---------------- */
+let subjectsLoaded = false;
+document.querySelectorAll('.tabs button').forEach(btn=>{
+  if(btn.dataset.tab==='subjects'){
+    btn.addEventListener('click', ()=>{ if(!subjectsLoaded){ subjectsLoaded=true; loadSubjects(); } });
+  }
+});
+async function loadSubjects(){
+  const area = document.getElementById('subjectsArea');
+  try{
+    const data = await api('/api/curriculum/5');
+    const subjects = Object.entries(data.subjects || {});
+    if(!subjects.length){ area.innerHTML = 'No topics available yet.'; return; }
+    area.innerHTML = subjects.map(([subject, topics])=>`
+      <div class="subject-card">
+        <h4>${subject}</h4>
+        ${topics.map(t=>`<span class="topic-chip">${t}
+          <button data-action="teach" data-subject="${escapeAttr2(subject)}" data-topic="${escapeAttr2(t)}">Learn</button>
+          <button data-action="quiz" data-subject="${escapeAttr2(subject)}" data-topic="${escapeAttr2(t)}">Quiz</button>
+        </span>`).join('')}
+      </div>`).join('');
+    area.querySelectorAll('[data-action="teach"]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.getElementById('tSubject').value = btn.dataset.subject;
+        document.getElementById('chatInput').value = `Teach me about: ${btn.dataset.topic}`;
+        switchToTab('teacher');
+      });
+    });
+    area.querySelectorAll('[data-action="quiz"]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.getElementById('examTopic').value = btn.dataset.topic;
+        switchToTab('exam');
+      });
+    });
+  }catch(e){
+    area.innerHTML = 'Could not load subjects right now.';
+    console.error(e);
+  }
+}
+function escapeAttr2(s){ return String(s).replace(/"/g,'&quot;'); }
+function switchToTab(tabName){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tabName));
+  ['teacher','library','exam','path','subjects','quran'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden', t!==tabName));
+}
 let quranLoaded = false;
 async function loadSurahList(){
   const sel = document.getElementById('surahSelect');

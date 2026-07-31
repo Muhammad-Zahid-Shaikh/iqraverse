@@ -14,6 +14,7 @@ const pathRoutes = require('./routes/path');
 const adminRoutes = require('./routes/admin');
 const demoRoutes = require('./routes/demo');
 const quranRoutes = require('./routes/quran');
+const curriculumRoutes = require('./routes/curriculum');
 
 const app = express();
 app.use(cors());
@@ -34,6 +35,7 @@ app.use('/api/path', pathRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/demo', demoRoutes);
 app.use('/api/quran', quranRoutes);
+app.use('/api/curriculum', curriculumRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);

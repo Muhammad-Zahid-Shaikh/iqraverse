@@ -55,6 +55,25 @@ async function initDb() {
         'Photosynthesis is the process by which green plants convert light energy into chemical energy stored in glucose. It takes place mainly in the chloroplasts of leaf cells, using a green pigment called chlorophyll. The overall reaction can be summarised as: carbon dioxide plus water, in the presence of sunlight, produces glucose and oxygen. Photosynthesis occurs in two stages: the light-dependent reactions, which happen in the thylakoid membranes, and the light-independent reactions (the Calvin cycle), which occur in the stroma.']
     );
   }
+
+  const curriculumCount = await pool.query(`SELECT COUNT(*) FROM curriculum_topics`);
+  if (Number(curriculumCount.rows[0].count) === 0) {
+    const grade5 = [
+      ['English Grammar', ['Parts of speech: nouns, pronouns, verbs', 'Tenses: past, present, future', 'Sentence types: statements, questions, commands', 'Punctuation basics', 'Adjectives and adverbs', 'Subject-verb agreement']],
+      ['Mathematics', ['Fractions and decimals', 'Basic geometry: shapes and angles', 'Measurement: length, weight, time', 'Multiplication and division', 'Simple word problems', 'Data handling: bar graphs and tables']],
+      ['Social Studies', ["Pakistan's provinces and capitals", 'Map reading skills', 'Our community and citizenship', 'Natural resources of Pakistan', 'Major rivers and mountains', 'National days and symbols']],
+      ['Islamic Studies', ['The six Kalimas', 'Stories of the Prophets (Seerah)', 'Basic Fiqh: wudu and salah', 'Akhlaq: honesty, respect, kindness', "The Quran's revelation", 'Duas for daily life']],
+    ];
+    for (const [subject, topics] of grade5) {
+      for (let i = 0; i < topics.length; i++) {
+        await pool.query(
+          `INSERT INTO curriculum_topics (id, grade, subject, topic, order_index) VALUES ($1, 5, $2, $3, $4)
+           ON CONFLICT (id) DO NOTHING`,
+          [`g5-${subject.toLowerCase().replace(/\s+/g, '-')}-${i}`, subject, topics[i], i]
+        );
+      }
+    }
+  }
 }
 
 module.exports = { pool, query, initDb };
