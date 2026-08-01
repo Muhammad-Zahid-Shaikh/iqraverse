@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS users (
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Lets a parent reset their own password without email infrastructure —
+-- set once at signup, verified (not shown back) during recovery.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_phrase_hash TEXT;
+
 CREATE TABLE IF NOT EXISTS profiles (
   id         TEXT PRIMARY KEY,
   parent_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

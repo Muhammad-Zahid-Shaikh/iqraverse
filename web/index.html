@@ -86,9 +86,26 @@ button:disabled{opacity:.5;cursor:not-allowed;}
       <div class="field"><label>Password</label><input id="suPass" type="password"></div>
       <div class="field"><label>Country</label><input id="suCountry"></div>
     </div>
+    <div class="field"><label>Recovery phrase (only used when creating an account)</label><input id="suRecovery" placeholder="A memorable phrase only you know"></div>
+    <p class="note">Used to reset your password later without needing email — pick something only you'd know, not a guessable word like your name.</p>
     <button id="btnSignup">Create account</button>
     <button class="ghost" id="btnLogin">Log in instead</button>
     <div id="authStatus" class="note"></div>
+    <p class="note"><a href="#" id="showForgot" style="color:var(--gold-2);">Forgot password? →</a></p>
+  </div>
+
+  <div class="card hidden" id="forgotCard">
+    <button class="ghost" id="btnBackToAuthFromForgot" style="margin-bottom:14px;">← Back</button>
+    <h3>Reset your password</h3>
+    <p class="note">Enter the recovery phrase you set when creating your account.</p>
+    <div class="row">
+      <div class="field"><label>Email</label><input id="fpEmail"></div>
+      <div class="field"><label>Recovery phrase</label><input id="fpRecovery"></div>
+    </div>
+    <div class="field"><label>New password</label><input id="fpNewPass" type="password"></div>
+    <button id="btnForgot">Reset password</button>
+    <div id="forgotStatus" class="note"></div>
+    <p class="note">No recovery phrase set on an older account? Ask your platform admin to reset it for you from the Admin panel.</p>
   </div>
 
   <div class="card hidden" id="verifyCard">
@@ -223,7 +240,7 @@ async function api(path, opts={}){
 
 document.getElementById('btnSignup').addEventListener('click', async ()=>{
   try{
-    const body = JSON.stringify({name:val('suName'),email:val('suEmail'),password:val('suPass'),country:val('suCountry')});
+    const body = JSON.stringify({name:val('suName'),email:val('suEmail'),password:val('suPass'),country:val('suCountry'),recoveryPhrase:val('suRecovery')});
     const data = await api('/api/auth/signup',{method:'POST',body});
     TOKEN = data.token; afterAuth();
   }catch(e){ setText('authStatus', e.message); }
@@ -260,6 +277,16 @@ document.getElementById('btnAddProfile').addEventListener('click', async ()=>{
 
 /* ---------------- Back navigation between setup steps ---------------- */
 document.getElementById('btnBackToAuth').addEventListener('click', ()=>{ hide('verifyCard'); show('authCard'); });
+document.getElementById('showForgot').addEventListener('click', (e)=>{ e.preventDefault(); hide('authCard'); show('forgotCard'); });
+document.getElementById('btnBackToAuthFromForgot').addEventListener('click', ()=>{ hide('forgotCard'); show('authCard'); });
+document.getElementById('btnForgot').addEventListener('click', async ()=>{
+  try{
+    await api('/api/auth/forgot-password',{method:'POST',body:JSON.stringify({email:val('fpEmail'),recoveryPhrase:val('fpRecovery'),newPassword:val('fpNewPass')})});
+    setText('forgotStatus','Password reset — log in with your new password.');
+    document.getElementById('suEmail').value = val('fpEmail');
+    hide('forgotCard'); show('authCard');
+  }catch(e){ setText('forgotStatus', e.message); }
+});
 document.getElementById('btnBackToVerify').addEventListener('click', ()=>{ hide('planCard'); show('verifyCard'); });
 document.getElementById('btnBackToPlan').addEventListener('click', ()=>{ hide('profileCard'); show('planCard'); });
 
@@ -271,7 +298,8 @@ document.getElementById('btnSignOut').addEventListener('click', ()=>{
   hide('btnSignOut');
   document.getElementById('acctPill').classList.remove('on');
   setText('acctPill','Not signed in');
-  document.getElementById('suEmail').value=''; document.getElementById('suPass').value='';
+  document.getElementById('suEmail').value=''; document.getElementById('suPass').value=''; document.getElementById('suRecovery').value='';
+  hide('forgotCard');
   document.getElementById('chatlog').innerHTML='';
   document.getElementById('profileList').innerHTML='';
   document.getElementById('libraryList').innerHTML='';
